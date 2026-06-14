@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+BRANDING_REPO="${BRANDING_REPO:-https://github.com/McGuireTechnology/Branding.git}"
+BRANDING_REF="${BRANDING_REF:-main}"
+PAGEFIND_VERSION="${PAGEFIND_VERSION:-1.5.2}"
+
+repo_root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+branding_dir="${repo_root}/branding"
+dist_dir="${repo_root}/dist"
+
+rm -rf "$branding_dir" "$dist_dir"
+git clone --depth=1 --branch "$BRANDING_REF" "$BRANDING_REPO" "$branding_dir"
+
+cd "$branding_dir"
+npm ci
+npm run docs:build
+npx --yes "pagefind@${PAGEFIND_VERSION}" --site docs/.vitepress/dist
+
+mkdir -p "$dist_dir/brand-assets"
+cp -R docs/.vitepress/dist/pagefind "$dist_dir/pagefind"
+cp docs/.vitepress/dist/brand-assets/logo-lockup-light.svg "$dist_dir/brand-assets/logo-lockup-light.svg"
+cp docs/.vitepress/dist/brand-assets/favicon.svg "$dist_dir/favicon.svg"
+cp "$repo_root/src/index.html" "$dist_dir/index.html"
+printf 'search.mcguire.technology\n' > "$dist_dir/CNAME"
